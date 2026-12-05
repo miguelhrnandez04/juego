@@ -898,13 +898,13 @@ function applause(sec){
 /* ================= Three base ================= */
 const canvas = $('#c');
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const renderer = new THREE.WebGLRenderer({ canvas, antialias:!IOS, powerPreference:'high-performance' });   // en iPhone sin antialias: ahorra mucha memoria de video
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.75));
 // Calidad: se ajusta sola según lo que rinda el dispositivo
 const QL = [
   { name:'Alta',  pr:1.5,  map:1024, shadows:true,  walk:1,   far:2, view:165, fogN:105, fogF:200, npcR:66,  balc:1 },
-  { name:'Media', pr:1.25, map:512,  shadows:true,  walk:1.7, far:1, view:140, fogN:90,  fogF:175, npcR:50,  balc:0.5 },
-  { name:'Baja',  pr:1.0,  map:512,  shadows:false, walk:2.6, far:1, view:118, fogN:75,  fogF:150, npcR:38,  balc:0.25 }
+  { name:'Media', pr:1.5,  map:512,  shadows:true,  walk:1.7, far:1, view:140, fogN:90,  fogF:175, npcR:50,  balc:0.5 },
+  { name:'Baja',  pr:1.25, map:512,  shadows:false, walk:2.6, far:1, view:118, fogN:75,  fogF:150, npcR:38,  balc:0.25 }
 ];
 let qMode = 'auto', qLevel = 0, QC = QL[0];
 try{ qMode = localStorage.getItem('cad-qmode') || 'auto'; }catch(e){}
@@ -912,7 +912,7 @@ try{ qMode = localStorage.getItem('cad-qmode') || 'auto'; }catch(e){}
 const SPAWN_MS = (window.matchMedia && matchMedia('(pointer:coarse)').matches) ? 2 : 4;
 function initialQuality(){
   if(qMode !== 'auto') return +qMode;
-  let learned = null; try{ learned = localStorage.getItem('cad-qauto'); }catch(e){}
+  let learned = null; try{ learned = localStorage.getItem('cad-qauto2'); }catch(e){}
   if(learned !== null) return +learned;
   const mobile = window.matchMedia && matchMedia('(pointer:coarse)').matches;
   return mobile ? 1 : 0;
@@ -947,7 +947,7 @@ function renderQualityChips(){
 }
 // medición de cuadros por segundo mientras se corre
 let perfAcc = 0, perfN = 0, perfWin = 0, dynPR = 9;
-try{ const v = +localStorage.getItem('cad-dynpr'); if(v > 0 && qMode === 'auto') dynPR = v; }catch(e){}
+try{ const v = +localStorage.getItem('cad-dynpr2'); if(v > 0 && qMode === 'auto') dynPR = v; }catch(e){}
 function perfSample(realDt){
   if(state !== 'run' || qMode !== 'auto' || realDt <= 0 || realDt > 0.5) return;
   perfAcc += realDt; perfN++; perfWin += realDt;
@@ -955,8 +955,8 @@ function perfSample(realDt){
   const avgMs = perfAcc / perfN * 1000;
   perfAcc = 0; perfN = 0; perfWin = 0;
   if(avgMs <= 18.5) return;                       // 54 cuadros por segundo o más: está bien
-  if(qLevel < 2){ applyQuality(qLevel + 1); try{ localStorage.setItem('cad-qauto', String(qLevel)); }catch(e){} }
-  else if(Math.min(dynPR, renderer.getPixelRatio()) > 0.7){ dynPR = Math.max(0.7, +(Math.min(dynPR, renderer.getPixelRatio()) - 0.1).toFixed(2)); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QC.pr, dynPR)); resize(); try{ localStorage.setItem('cad-dynpr', String(dynPR)); }catch(e){} }
+  if(qLevel < 2){ applyQuality(qLevel + 1); try{ localStorage.setItem('cad-qauto2', String(qLevel)); }catch(e){} }
+  else if(Math.min(dynPR, renderer.getPixelRatio()) > 1){ dynPR = Math.max(1, +(Math.min(dynPR, renderer.getPixelRatio()) - 0.1).toFixed(2)); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QC.pr, dynPR)); resize(); try{ localStorage.setItem('cad-dynpr2', String(dynPR)); }catch(e){} }
 }
 function resize(){
   const w = window.innerWidth, h = window.innerHeight;
@@ -2679,7 +2679,7 @@ function texBox(parent, m, sx, sy, sz, x, y, z, rep){
 const bldTexCache = {}, bldTexOrder = [];
 // Las fachadas de los edificios reales son imágenes grandes: se guardan solo las últimas y se liberan las demás
 // (antes se acumulaban todas y el celular se quedaba sin memoria y recargaba la página).
-const BLD_TEX_MAX = IOS ? 768 : (window.matchMedia && matchMedia('(pointer:coarse)').matches) ? 1024 : 1536, BLD_TEX_KEEP = IOS ? 4 : 6;
+const BLD_TEX_MAX = IOS ? 1024 : (window.matchMedia && matchMedia('(pointer:coarse)').matches) ? 1024 : 1536, BLD_TEX_KEEP = IOS ? 4 : 6;
 function bldTexTouch(key){
   const i = bldTexOrder.indexOf(key); if(i >= 0) bldTexOrder.splice(i, 1); bldTexOrder.push(key);
   while(bldTexOrder.length > BLD_TEX_KEEP){
